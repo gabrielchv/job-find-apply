@@ -1,0 +1,57 @@
+# job_find_apply settings. The KB itself stays the single source of truth in
+# /Documents/jobsearch/kb — this file only holds the bot's operational knobs.
+
+kb_dir: /home/gazerah/Documents/jobsearch/kb
+resume_dir: /home/gazerah/Documents/jobsearch/out
+resume_en: resume-en.pdf
+resume_pt: resume-pt.pdf
+
+llm:
+  # DeepSeek is OpenAI-compatible. deepseek-chat is the general model;
+  # swap the model id here or via DEEPSEEK_MODEL in .env if needed.
+  base_url: https://api.deepseek.com
+  model: deepseek-chat
+  pricing_usd_per_1m:          # cost accounting only; nothing decides on these
+    input: 0.27
+    output: 1.10
+
+match:
+  threshold: 70                # 0-100; a job must score >= this to be shortlisted
+  max_jobs_per_run: 25         # cap on how many jobs reach scoring in one run
+
+schedule:
+  interval_hours: 6            # discovery cadence
+  min_delay_ms: 2500           # human-like pacing between actions
+  max_delay_ms: 9000
+
+budget:
+  cap_usd_per_day: 1.0         # hard stop; the runner refuses to spend past this
+
+discovery:
+  search_terms:
+    - AI Engineer
+    - Machine Learning Engineer
+    - Software Engineer
+    - Data Engineer
+    - LLM Engineer
+    - Backend Engineer
+    - Engenheiro de Software
+    - Engenheiro de IA
+    - Cientista de Dados
+    - Desenvolvedor Full Stack
+    - Desenvolvedor Backend
+  greenhouse_boards:
+    - ifoodcarreiras
+  gupy:
+    base: https://portal.gupy.io
+    page_size: 12              # fixed by Gupy; the SSR returns this many per page
+  max_pages_per_term: 8
+
+apply:
+  dry_run: true                # when true, nothing is ever submitted
+  submit: false                # when false, the submit-gate always defers
+  attach_resume: true
+  resume_lang: auto            # auto | en | pt
+
+notify:
+  command: notify-send

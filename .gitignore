@@ -1,11 +1,12 @@
 # Secrets & credentials
 .env
 .env.*
+!.env.example
 
 # Persistent browser profile — contains live Google/LinkedIn/Gupy sessions
 .browser-profile/
-profile/
-user-data/
+/profile/
+/user-data/
 
 # Local state
 *.sqlite
