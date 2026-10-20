@@ -501,7 +501,7 @@ async function advance(page: Page): Promise<'next' | 'submit' | 'blocked' | 'non
   const next = await firstButton(page, NEXT_TEXT);
   if (next) {
     if (!(await next.isEnabled().catch(() => false))) return 'blocked';
-    await next.click();
+    await next.click({ force: true });
     await confirmModal(page);
     return 'next';
   }
@@ -573,7 +573,7 @@ async function doSubmit(page: Page): Promise<boolean> {
   const submit = await firstButton(page, SUBMIT_TEXT);
   if (!submit) return false;
   if (!(await submit.isEnabled().catch(() => false))) return false;
-  await submit.click();
+  await submit.click({ force: true });
   await page.waitForTimeout(4000);
   return await confirmSuccess(page);
 }
