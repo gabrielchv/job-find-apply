@@ -271,10 +271,13 @@
     const best = bestOption(labels, value);
     if (!best) return { ok: false, verified: false, note: `no option resembling "${value}"`, options: labels.slice(0, 12) };
     const target = field.els[best.index];
-    target.checked = true;
-    target.dispatchEvent(new Event('input', { bubbles: true }));
-    target.dispatchEvent(new Event('change', { bubbles: true }));
-    if (!target.checked) target.click();
+    // React/MUI radios ignore a programmatic `checked = true`; they need a real
+    // click so the controlled component updates its state. Click the wrapping
+    // label (the visible control), falling back to the input itself.
+    const label = target.closest?.('label');
+    if (label) label.click();
+    else target.click();
+    await tick(80);
     return { ok: true, verified: !!target.checked, exact: best.score === 3, chosen: best.text, note: best.score === 3 ? null : `closest option to "${value}"` };
   }
 

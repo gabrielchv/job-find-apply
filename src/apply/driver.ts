@@ -77,6 +77,21 @@ async function bodyText(page: Page): Promise<string> {
   }
 }
 
+// Dismiss Gupy's cookie-consent and newsletter popups so they don't intercept the
+// next click. Best-effort; a missed popup is retried on the next step.
+async function dismissPopups(page: Page): Promise<void> {
+  for (const re of [/n[aã]o,?\s*obrigado/i, /rejeitar/i, /aceitar\s*(todos\s*os\s*)?cookies/i]) {
+    const buttons = page.locator('button').filter({ hasText: re });
+    for (let i = 0; i < (await buttons.count()); i++) {
+      const el = buttons.nth(i);
+      if (await el.isVisible()) {
+        await el.click().catch(() => {});
+        break;
+      }
+    }
+  }
+}
+
 async function clickApply(page: Page): Promise<boolean> {
   const candidates = page.locator('button, a').filter({ hasText: /candidat|quero\s*me\s*candidatar|inscrever|apply\s*now|\bapply\b/i });
   const count = await candidates.count();
@@ -187,6 +202,7 @@ async function fillPage(page: Page, job: JobPosting, score: ScoreResult, client:
   };
 
   await install(page);
+  await dismissPopups(page);
 
   const profile = loadProfile();
   const kb = profile.kb;
@@ -242,6 +258,7 @@ async function fillPage(page: Page, job: JobPosting, score: ScoreResult, client:
     if (unresolved.length) await modelPass(page, unresolved, ctx, report);
 
     const action = await advance(page);
+    if (action === 'next') await dismissPopups(page);
     if (action === 'submit' || action === 'none') break;
     if (action === 'blocked') {
       report.blocked = true;
@@ -485,6 +502,7 @@ async function advance(page: Page): Promise<'next' | 'submit' | 'blocked' | 'non
   if (next) {
     if (!(await next.isEnabled().catch(() => false))) return 'blocked';
     await next.click();
+    await confirmModal(page);
     return 'next';
   }
   const submit = await firstButton(page, SUBMIT_TEXT);
@@ -493,6 +511,21 @@ async function advance(page: Page): Promise<'next' | 'submit' | 'blocked' | 'non
     return 'submit';
   }
   return 'none';
+}
+
+// After "Salvar e continuar" on Gupy's company-questions step, a confirm dialog
+// ("as respostas não poderão ser editadas") overlays the form. Accept it.
+async function confirmModal(page: Page): Promise<void> {
+  await page.waitForTimeout(800);
+  const modal = page.locator('[data-state="open"], [role="dialog"]');
+  const confirm = modal.locator('button').filter({ hasText: /^sim$|confirmar|salvar|continuar|entendi|^ok$|aceitar/i });
+  for (let i = 0; i < (await confirm.count()); i++) {
+    const el = confirm.nth(i);
+    if ((await el.isVisible()) && !(await el.isDisabled().catch(() => true))) {
+      await el.click().catch(() => {});
+      break;
+    }
+  }
 }
 
 async function firstButton(page: Page, re: RegExp): Promise<Locator | null> {
