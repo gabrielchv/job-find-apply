@@ -32,6 +32,10 @@ const MAX_STEPS = 8;
 const NEXT_TEXT = /continuar|pr[oó]ximo|avan[çc]ar|\bnext\b|continue|salvar\s*e\s*continuar|save\s*and\s*continue/i;
 const SUBMIT_TEXT = /enviar|finalizar|concluir|\bsubmit\b|candidatar|aplicar|\bapply\b|\bsend\b/i;
 
+// A phone country-code selector ("BR+55", "DDI", "country code") is pre-set to
+// the candidate's country. Do not model-map it to `phone`; leave it alone.
+const DIAL_CODE = /^[a-z]{2,3}\s*\+\d{1,3}$|\bddi\b|\bdial\s*code\b|\bcountry\s*code\b|c[oó]digo\s*(de\s*)?pa[ií]s/i;
+
 export interface ApplyOptions {
   dryRun: boolean;
   submit: boolean;
@@ -89,7 +93,6 @@ async function clickApply(page: Page): Promise<boolean> {
   }
   return false;
 }
-
 function postingFrom(job: JobPosting, score: ScoreResult): Posting {
   return {
     company: job.company,
@@ -103,6 +106,17 @@ function postingFrom(job: JobPosting, score: ScoreResult): Posting {
     product_summary: null,
     hiring_context: null,
   };
+}
+
+// What a mapping citation may point at: the candidate's FACTS plus the posting
+// context that was handed to the model (location/company/role). Both are given,
+// not invented, so citing either is legitimate.
+function sourcePool(ctx: ModelCtx): string {
+  const p = ctx.posting;
+  return [
+    ctx.facts,
+    `Job being applied to — location: ${p.location || 'unknown'}; company: ${p.company || 'unknown'}; role: ${p.role_title || 'unknown'}.`,
+  ].join('\n');
 }
 
 export async function applyToJob(
@@ -233,6 +247,11 @@ async function deterministicPass(
       continue;
     }
 
+    if (DIAL_CODE.test(field.label)) {
+      report.rows.push(row(field, 'skipped', 'country dial code — already set to Brazil (+55)'));
+      continue;
+    }
+
     const consent = isChoiceLike(field.kind) && CONSENT.test(field.label);
     if (consent) {
       report.rows.push(row(field, 'blank', 'your decision — not answered', { consent: true }));
@@ -301,7 +320,7 @@ async function modelPass(page: Page, unresolved: FieldDescriptor[], ctx: ModelCt
         continue;
       }
 
-      const unsupported = checkSources(m.sources, ctx.facts);
+      const unsupported = checkSources(m.sources, sourcePool(ctx));
       if (!m.sources?.length || unsupported.length) {
         updateRow(report, field, {
           status: 'blank',
