@@ -40,6 +40,11 @@ discovery:
     - Cientista de Dados
     - Desenvolvedor Full Stack
     - Desenvolvedor Backend
+    - Suporte Técnico
+    - Analista de Suporte
+    - Help Desk
+    - Técnico de TI
+    - Suporte de TI
   greenhouse_boards:
     - ifoodcarreiras
   gupy:
@@ -48,8 +53,8 @@ discovery:
   max_pages_per_term: 8
 
 apply:
-  dry_run: true                # when true, nothing is ever submitted
-  submit: false                # when false, the submit-gate always defers
+  dry_run: false               # when true, nothing is ever submitted
+  submit: true                 # when false, the submit-gate always defers
   attach_resume: true
   resume_lang: auto            # auto | en | pt
 
