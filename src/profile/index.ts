@@ -126,7 +126,7 @@ export function factsBlock(kb: Record<string, any>, lang: 'pt' | 'en'): string {
   lines.push(`Target role: AI Engineer / AI Application Engineer. Target level: trainee to pleno.`);
   lines.push(`Education: ${L(kb.education[0].degree_true_en, kb.education[0].degree_true_pt)}, ${kb.education[0].institution_short}, started ${kb.education[0].start}, IN PROGRESS, expected ${kb.education[0].end_expected}. Highest level COMPLETED: ${kb.form_answers.highest_education_completed}.`);
   lines.push(`Languages: ${kb.languages.map((x: any) => `${L(x.name_en, x.name_pt)} (${L(x.level_en, x.level_pt)})`).join(', ')}.`);
-  lines.push(`Work eligibility: Brazilian citizen. Remote only for roles outside Brazil; no visa, no relocation. Availability ${L('immediate', kb.work_eligibility.availability_pt)}, no notice period.`);
+  lines.push(`Work eligibility: Brazilian citizen, no visa needed, will NOT relocate or sponsor. Work model — a standing, already-made decision: for roles located in São Paulo (the city or the state of São Paulo), the candidate ACCEPTS remote, hybrid AND on-site. For any role located anywhere else (Brazil or abroad): remote only. Availability ${L('immediate', kb.work_eligibility.availability_pt)}, no notice period.`);
 
   lines.push('\nExperience (dates are what any duration must be computed from):');
   for (const job of kb.experience) {

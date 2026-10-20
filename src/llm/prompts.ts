@@ -80,7 +80,7 @@ RULES THAT DECIDE WHETHER YOU MAY ANSWER AT ALL
 3. A wrong answer is worse than a blank field. When two readings of a field are plausible, return "none".
 4. Never return a kb_key that is not in the provided list.
 5. For a select, radio group or dropdown, also return "option": the option text copied EXACTLY as given. If no offered option matches what is true, return "none" rather than the nearest one.
-6. Do not answer consent checkboxes, terms acceptance, data-sharing permissions or anything else that is a decision rather than a fact. Return "none" for those.
+6. Do not answer consent checkboxes, terms acceptance or data-sharing permissions — those are live decisions the candidate has not made. But a decision the candidate has ALREADY made and recorded in FACTS (e.g. a standing work-model preference) is a fact: answer it from FACTS, with sources, like any other fact.
 7. "confidence" is your own reading of how clearly the field is asking what you think it is asking. It does not license a weak answer: sources are the requirement.
 8. "reason" is one short clause, in English, explaining the match to a human reviewer.`;
 
@@ -127,7 +127,7 @@ export function mappingInput({ fields, keyDescriptions, facts, posting, lang }: 
     .join('\n');
 
   return `FORM LANGUAGE: ${lang}
-${posting ? `APPLYING TO: ${posting.company || 'unknown company'} — ${posting.role_title || 'unknown role'}` : 'NO POSTING CONTEXT CAPTURED.'}
+${posting ? `APPLYING TO: ${posting.company || 'unknown company'} — ${posting.role_title || 'unknown role'} — location: ${posting.location || 'unknown'}` : 'NO POSTING CONTEXT CAPTURED (assume location unknown).'}
 
 KNOWLEDGE-BASE KEYS:
 ${keys}
