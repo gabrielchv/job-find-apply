@@ -46,6 +46,7 @@ export interface FillReport {
   resume: { ok: boolean; reason?: string };
   llm: { state: string; mapped?: number };
   hasAssessment: boolean;
+  blocked: boolean;
 }
 
 export type ApplyResult = 'submitted' | 'deferred' | 'failed' | 'needs_manual';
@@ -152,6 +153,7 @@ async function fillPage(page: Page, job: JobPosting, score: ScoreResult, client:
     resume: { ok: false },
     llm: { state: 'idle' },
     hasAssessment: false,
+    blocked: false,
   };
 
   await install(page);
@@ -194,7 +196,8 @@ async function fillPage(page: Page, job: JobPosting, score: ScoreResult, client:
     const action = await advance(page);
     if (action === 'submit' || action === 'none') break;
     if (action === 'blocked') {
-      report.errors.push('form blocked advancing — a required field is unfilled');
+      report.blocked = true;
+      report.errors.push('the form blocked advancing — a required field is unfilled');
       break;
     }
     await page.waitForTimeout(1200);
@@ -432,23 +435,39 @@ async function advance(page: Page): Promise<'next' | 'submit' | 'blocked' | 'non
     return 'next';
   }
   const submit = await firstButton(page, SUBMIT_TEXT);
-  if (submit) return 'submit';
+  if (submit) {
+    if (!(await submit.isEnabled().catch(() => false))) return 'blocked';
+    return 'submit';
+  }
   return 'none';
 }
 
 async function firstButton(page: Page, re: RegExp): Promise<Locator | null> {
-  const loc = page.locator('button, input[type="submit"]');
-  const n = await loc.count();
-  for (let i = 0; i < n; i++) {
-    const el = loc.nth(i);
-    try {
-      const text = (await el.innerText().catch(() => '')) || (await el.getAttribute('value').catch(() => '')) || '';
-      if (re.test(text) && (await el.isVisible())) return el;
-    } catch {
-      /* skip unreadable button */
+  for (const loc of scopedButtons(page)) {
+    const n = await loc.count();
+    for (let i = 0; i < n; i++) {
+      const el = loc.nth(i);
+      try {
+        if (re.test(await buttonText(el)) && (await el.isVisible())) return el;
+      } catch {
+        /* skip unreadable button */
+      }
     }
   }
   return null;
+}
+
+// The application form's buttons live inside a <form>/dialog; the job page keeps
+// its own "Apply" button outside it. Search scoped first, then the whole page.
+const FORM_SCOPE = 'form, #quick-apply-form, [role="dialog"]';
+function scopedButtons(page: Page): Locator[] {
+  return [
+    page.locator(FORM_SCOPE).locator('button, input[type="submit"]'),
+    page.locator('button, input[type="submit"]'),
+  ];
+}
+async function buttonText(el: Locator): Promise<string> {
+  return (await el.innerText().catch(() => '')) || (await el.getAttribute('value').catch(() => '')) || '';
 }
 
 async function attachResumeFor(page: Page, lang: 'pt' | 'en'): Promise<{ ok: boolean; reason?: string }> {
@@ -465,22 +484,12 @@ async function attachResumeFor(page: Page, lang: 'pt' | 'en'): Promise<{ ok: boo
 }
 
 async function doSubmit(page: Page): Promise<boolean> {
-  const buttons = page.locator('button, input[type=submit]');
-  const count = await buttons.count();
-  for (let i = 0; i < count; i++) {
-    const el = buttons.nth(i);
-    try {
-      const text = (await el.innerText().catch(() => '')) || (await el.getAttribute('value').catch(() => '')) || '';
-      if (SUBMIT_TEXT.test(text) && (await el.isVisible()) && (await el.isEnabled().catch(() => false))) {
-        await el.click();
-        await page.waitForTimeout(4000);
-        return await confirmSuccess(page);
-      }
-    } catch {
-      /* keep looking */
-    }
-  }
-  return false;
+  const submit = await firstButton(page, SUBMIT_TEXT);
+  if (!submit) return false;
+  if (!(await submit.isEnabled().catch(() => false))) return false;
+  await submit.click();
+  await page.waitForTimeout(4000);
+  return await confirmSuccess(page);
 }
 
 async function confirmSuccess(page: Page): Promise<boolean> {

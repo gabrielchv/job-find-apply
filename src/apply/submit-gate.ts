@@ -17,6 +17,10 @@ export function evaluateGate(report: FillReport, opts: GateOptions): GateDecisio
   if (opts.dryRun) return { submit: false, reason: 'dry-run', requiresManual: false };
   if (!opts.submit) return { submit: false, reason: 'submission disabled in config', requiresManual: false };
 
+  if (report.blocked) {
+    return { submit: false, reason: 'the form blocked submission — a required field is unfilled', requiresManual: true };
+  }
+
   const rows = report.rows;
 
   const failed = rows.filter((r) => r.status === 'failed');
