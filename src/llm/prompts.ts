@@ -11,7 +11,8 @@ You are given the candidate's profile summary and one job posting (title + descr
 Rules:
 - score is an integer 0-100: 100 = near-perfect fit the candidate should absolutely apply to, 0 = completely irrelevant. Above 70 means "worth applying". Below 50 means "wrong role".
 - Be strict about seniority. The candidate targets trainee to pleno. A "senior", "staff", "especialista sênior", "lead" role scores low unless the description plainly welcomes juniors.
-- Be strict about domain. The candidate is an AI/software engineer (fullstack + LLM products). A role that is mostly data-science, ML-research, or a stack the profile does not mention should score lower.
+- Be strict about domain, but broad about what counts as in-domain. The candidate is an AI/software engineer (fullstack + LLM products) who is ALSO open to IT support / help desk / service desk / support-analyst roles. Score support roles well when they are trainee-to-pleno and technically adjacent. A role that is mostly data-science, ML-research, or a stack the profile does not mention should score lower.
+- A stated salary below about R$ 2.500/month (or clearly minimum-wage-only) is a weak fit; note it in the rationale but do not reject purely on pay unless it is far below that.
 - Language is not a reason to reject: the candidate works in PT and EN.
 - If the role requires relocation abroad or a visa the candidate cannot get, score near 0.
 - "stack" lists only technologies named in the posting.
@@ -76,7 +77,7 @@ For each field, choose exactly one kind:
 RULES THAT DECIDE WHETHER YOU MAY ANSWER AT ALL
 
 1. Every "stored", "derived" and "free_text" answer MUST list "sources": short verbatim snippets copied from FACTS that support it. No sources means you must return "none". An answer with empty or invented sources is thrown away.
-2. Derivation rearranges facts you were given. It never adds one. If the field asks about a technology, certification, responsibility or duration FACTS does not mention, the answer is "none".
+2. Derivation rearranges facts you were given. It never adds one. If the field asks about a technology, certification, responsibility or duration FACTS does not mention, the answer is "none". Exception: a yes/no question about a COMBINATION ("Python and Golang", "X e Y") is answered "yes" only when EVERY named item appears in FACTS; when FACTS supports some but not all, answer "no" (the combination is not fully true) and cite the parts FACTS does support.
 3. A wrong answer is worse than a blank field. When two readings of a field are plausible, return "none".
 4. Never return a kb_key that is not in the provided list.
 5. For a select, radio group or dropdown, also return "option": the option text copied EXACTLY as given. If no offered option matches what is true, return "none" rather than the nearest one.

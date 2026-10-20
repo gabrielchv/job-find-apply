@@ -123,7 +123,7 @@ export function factsBlock(kb: Record<string, any>, lang: 'pt' | 'en'): string {
   lines.push(`Name: ${kb.identity.full_name}`);
   lines.push(`Contact: ${kb.identity.email}, ${kb.identity.phone}. Lives in ${kb.address.city}, ${kb.address.state}, ${kb.address.country}.`);
   lines.push(`Links: LinkedIn ${kb.identity.links.linkedin}, GitHub ${kb.identity.links.github}, portfolio ${kb.identity.links.portfolio}.`);
-  lines.push(`Target role: AI Engineer / AI Application Engineer. Target level: trainee to pleno.`);
+  lines.push(`Target roles: AI Engineer / AI Application Engineer / Software Engineer (target level trainee to pleno), and also IT support roles — technical support, help desk, service desk, support analyst, IT technician. Needs a job now; minimum acceptable salary R$ 2.500/month.`);
   lines.push(`Education: ${L(kb.education[0].degree_true_en, kb.education[0].degree_true_pt)}, ${kb.education[0].institution_short}, started ${kb.education[0].start}, IN PROGRESS, expected ${kb.education[0].end_expected}. Highest level COMPLETED: ${kb.form_answers.highest_education_completed}.`);
   lines.push(`Languages: ${kb.languages.map((x: any) => `${L(x.name_en, x.name_pt)} (${L(x.level_en, x.level_pt)})`).join(', ')}.`);
   lines.push(`Work eligibility: Brazilian citizen, no visa needed, will NOT relocate or sponsor. Work model — a standing, already-made decision: for roles located in São Paulo (the city or the state of São Paulo), the candidate ACCEPTS remote, hybrid AND on-site. For any role located anywhere else (Brazil or abroad): remote only. Availability ${L('immediate', kb.work_eligibility.availability_pt)}, no notice period.`);
@@ -151,7 +151,7 @@ export function factsBlock(kb: Record<string, any>, lang: 'pt' | 'en'): string {
   lines.push(`- Practices: ${s.practices.join(', ')}`);
   lines.push(`\nCOURSEWORK ONLY — studied, never shipped. Must not be presented as experience: ${s.ml_foundations.items.join(', ')} (${kb.courses.issuer}). Completed the ${kb.courses.path.render_en}; the certification exam has NOT been taken.`);
   lines.push(`Holds NO professional certifications.`);
-  lines.push(`\nCompensation expectation: ${L(kb.compensation.phrasing_en, kb.compensation.phrasing_pt)}`);
+  lines.push(`\nCompensation expectation: ${L(kb.compensation.phrasing_en, kb.compensation.phrasing_pt)} For a Brazilian CLT contract the minimum acceptable salary is R$ 2.500/month and the preferred range is R$ 4.000 to R$ 8.000/month, chosen to fit the role's seniority (junior ≈ R$ 4.000-5.000, pleno ≈ R$ 5.500-7.000, senior ≈ R$ 7.000-8.000).`);
   lines.push(`Demographics for Brazilian forms: PCD ${kb.br_declarations.pcd ? 'yes' : 'no'}; colour/race self-declaration ${kb.br_declarations.racial_self_declaration_pt}; gender ${L(kb.br_declarations.gender, kb.br_declarations.gender_pt)}; military service ${L(kb.br_declarations.military_service_en, kb.br_declarations.military_service_pt)}; driving licence ${kb.form_answers.has_drivers_license ? 'yes' : 'no'}.`);
 
   return lines.join('\n');
@@ -170,7 +170,7 @@ export function profileSummary(kb: Record<string, any>, lang: 'pt' | 'en'): stri
   ].join(', ');
   return [
     `Name: ${kb.identity.full_name}.`,
-    `Target: AI Engineer / AI Application Engineer, trainee to pleno.`,
+    `Target: AI Engineer / AI Application Engineer / Software Engineer (trainee to pleno), and IT support / help desk / service desk roles. Minimum salary R$ 2.500/month.`,
     `Experience: ${roles}.`,
     `Education: ${L(kb.education[0].degree_true_en, kb.education[0].degree_true_pt)} (IFSP), expected Dec 2026.`,
     `Skills: ${skills}.`,
