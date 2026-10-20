@@ -117,7 +117,26 @@
     if (legend) return clean(legend);
     const group = el.closest?.('[role="radiogroup"], [role="group"]');
     if (group?.getAttribute('aria-label')) return clean(group.getAttribute('aria-label'));
+    // Gupy renders company questions as an <h3> question above the radio options,
+    // with no fieldset/legend. Find that heading rather than returning "SIM".
+    const q = questionText(el);
+    if (q) return q;
     return labelFor(el);
+  }
+  function questionText(el) {
+    let node = el.parentElement;
+    for (let i = 0; node && i < 6; i++, node = node.parentElement) {
+      let sib = node.previousElementSibling;
+      while (sib) {
+        const isHeading = /^H[1-6]$/.test(sib.tagName) || /question|pergunta|title/i.test(String(sib.className || ''));
+        if (isHeading) {
+          const t = clean(sib.textContent);
+          if (t.length >= 6 && t.length <= 300) return t;
+        }
+        sib = sib.previousElementSibling;
+      }
+    }
+    return '';
   }
   function isRequired(el) {
     if (el.required || el.getAttribute?.('aria-required') === 'true') return true;
@@ -362,7 +381,7 @@
           els: members,
           label: label.slice(0, 200),
           options: members.map((m) => optionLabel(m)),
-          required: isRequired(el),
+          required: isRequired(el) || /\*|obrigat[oó]rio|required/i.test(label),
           name: el.getAttribute('name') || '',
         };
         const index = registry.length;
@@ -384,7 +403,7 @@
           els: members,
           label: label.slice(0, 200),
           options: members.map((m) => clean(m.getAttribute('aria-label') || m.textContent)),
-          required: isRequired(el),
+          required: isRequired(el) || /\*|obrigat[oó]rio|required/i.test(label),
           name: el.getAttribute('name') || '',
         };
         const index = registry.length;

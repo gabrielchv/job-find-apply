@@ -29,7 +29,7 @@ const MAX_FIELDS_TO_MODEL = 60;
 const MAX_COMPOSE_CALLS = 6;
 const MAX_STEPS = 8;
 
-const NEXT_TEXT = /continuar|pr[oó]ximo|avan[çc]ar|\bnext\b|continue|salvar\s*e\s*continuar|save\s*and\s*continue/i;
+const NEXT_TEXT = /continuar|pr[oó]ximo|avan[çc]ar|\bnext\b|continue|salvar\s*e\s*continuar|save\s*and\s*continue|responder\s*agora|responder\s*perguntas|come[çc]ar|iniciar|\bstart\b/i;
 const SUBMIT_TEXT = /enviar|finalizar|concluir|\bsubmit\b|candidatar|aplicar|\bapply\b|\bsend\b/i;
 
 // A phone country-code selector ("BR+55", "DDI", "country code") is pre-set to
@@ -214,7 +214,17 @@ async function fillPage(page: Page, job: JobPosting, score: ScoreResult, client:
       break;
     }
 
-    if (!scanned.fields.length) break;
+    if (!scanned.fields.length) {
+      // Gupy greets a signed-in candidate with a "vamos continuar sua candidatura?"
+      // welcome screen: a Continuar button and no fields. Click through it.
+      const cont = await firstButton(page, NEXT_TEXT);
+      if (cont && (await cont.isEnabled().catch(() => false))) {
+        await cont.click();
+        await page.waitForTimeout(1500);
+        continue;
+      }
+      break;
+    }
 
     const newFields = scanned.fields.filter((f) => !seenUids.has(f.uid));
     if (step > 0 && newFields.length === 0) {
