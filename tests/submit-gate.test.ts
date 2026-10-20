@@ -4,7 +4,7 @@ import { evaluateGate } from '../src/apply/submit-gate.js';
 import type { FillReport } from '../src/apply/driver.js';
 
 function report(rows: FillReport['rows'], extra: Partial<FillReport> = {}): FillReport {
-  return { adapterId: 'generic', lang: 'pt', rows, errors: [], resume: { ok: false }, llm: { state: 'idle' }, hasAssessment: false, blocked: false, ...extra };
+  return { adapterId: 'generic', lang: 'pt', rows, errors: [], resume: { ok: false }, llm: { state: 'idle' }, hasAssessment: false, blocked: false, loginWall: false, ...extra };
 }
 
 const row = (over: Partial<FillReport['rows'][number]>): FillReport['rows'][number] => ({

@@ -51,9 +51,10 @@ export interface FillReport {
   llm: { state: string; mapped?: number };
   hasAssessment: boolean;
   blocked: boolean;
+  loginWall: boolean;
 }
 
-export type ApplyResult = 'submitted' | 'deferred' | 'failed' | 'needs_manual';
+export type ApplyResult = 'submitted' | 'deferred' | 'failed' | 'needs_manual' | 'already_applied';
 
 export interface ApplyOutcome {
   result: ApplyResult;
@@ -127,8 +128,20 @@ export async function applyToJob(
   opts: ApplyOptions,
 ): Promise<ApplyOutcome> {
   const page = await context.newPage();
+  // Gupy's duplicate check is a 400 "already_applied_error" on the resume-upload
+  // endpoint, not a page message. Catch it so we report the truth, not "failed".
+  let alreadyApplied = false;
+  const onResponse = (resp: { status: () => number; text: () => Promise<string> }) => {
+    if (resp.status() >= 400) {
+      resp.text().then((t) => { if (/already_applied/i.test(t)) alreadyApplied = true; }).catch(() => {});
+    }
+  };
+  page.on('response', onResponse as never);
   try {
     const report = await fillPage(page, job, score, client, opts);
+    if (report.loginWall) {
+      return { result: 'needs_manual', reason: 'login wall — sign in to Gupy via LinkedIn/Google (run "login")', report };
+    }
     const decision = evaluateGate(report, { dryRun: opts.dryRun, submit: opts.submit });
 
     if (!decision.submit) {
@@ -136,7 +149,9 @@ export async function applyToJob(
     }
 
     const submitted = await doSubmit(page);
-    return submitted ? { result: 'submitted', reason: null, report } : { result: 'failed', reason: 'submit did not confirm', report };
+    if (submitted) return { result: 'submitted', reason: null, report };
+    if (alreadyApplied) return { result: 'already_applied', reason: 'you already applied to this job', report };
+    return { result: 'failed', reason: 'submit did not confirm', report };
   } catch (e) {
     const msg = (e as Error).message || String(e);
     const loginWall = /login|sign ?in|entrar|criar conta|fazer login|conecte-se/i.test(msg);
@@ -168,6 +183,7 @@ async function fillPage(page: Page, job: JobPosting, score: ScoreResult, client:
     llm: { state: 'idle' },
     hasAssessment: false,
     blocked: false,
+    loginWall: false,
   };
 
   await install(page);
@@ -189,6 +205,14 @@ async function fillPage(page: Page, job: JobPosting, score: ScoreResult, client:
     const scanned = await scan(page);
     report.adapterId = scanned.adapterId || report.adapterId;
     const adapter = adapterFor(scanned.adapterId);
+
+    // A password field means Gupy is asking the candidate to sign in before the
+    // application form itself appears. Stop — that is not ours to fill.
+    if (scanned.fields.some((f) => f.inputType === 'password' || /^(senha|password|senha\s*de\s*acesso)\s*$/i.test(f.label))) {
+      report.loginWall = true;
+      report.errors.push('login wall — Gupy asks for email + password to sign in');
+      break;
+    }
 
     if (!scanned.fields.length) break;
 

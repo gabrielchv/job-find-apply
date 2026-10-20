@@ -99,6 +99,9 @@ export async function runOnce(opts: RunOptions = {}): Promise<void> {
         counts.submitted++;
         store.setStatus(job.id, 'submitted');
         console.log(`  ✓ submitted`);
+      } else if (outcome.result === 'already_applied') {
+        store.setStatus(job.id, 'skipped');
+        console.log(`  ✓ already applied`);
       } else if (outcome.result === 'needs_manual') {
         counts.deferred++;
         store.setStatus(job.id, 'needs_manual');
@@ -120,8 +123,7 @@ export async function runOnce(opts: RunOptions = {}): Promise<void> {
         url: job.apply_url,
         company: job.company,
         role: job.title,
-        result: outcome.result === 'submitted' ? 'submitted' : outcome.result === 'failed' ? 'failed' : 'deferred',
-        reason: outcome.reason || undefined,
+        result: outcome.result === 'submitted' ? 'submitted' : outcome.result === 'failed' ? 'failed' : 'deferred',        reason: outcome.reason || undefined,
         report: outcome.report ? JSON.stringify({ rows: outcome.report.rows, adapterId: outcome.report.adapterId }) : undefined,
       });
     }
