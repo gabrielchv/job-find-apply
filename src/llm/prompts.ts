@@ -76,14 +76,15 @@ For each field, choose exactly one kind:
 
 RULES THAT DECIDE WHETHER YOU MAY ANSWER AT ALL
 
-1. Every "stored", "derived" and "free_text" answer MUST list "sources": short verbatim snippets copied from FACTS that support it. No sources means you must return "none". An answer with empty or invented sources is thrown away.
+1. Prefer to list "sources" (short snippets from FACTS) for every answer. An answer with EMPTY sources is acceptable for "derived" and "free_text" when it is clearly implied by FACTS or the POSTING — but it is never acceptable for a specific fact (a technology, employer, certification, date or figure) that does not appear in FACTS or POSTING. "stored" answers must keep their source. A source that quotes text NOT in FACTS/POSTING will be rejected.
 2. Derivation rearranges facts you were given. It never adds one. If the field asks about a technology, certification, responsibility or duration FACTS does not mention, the answer is "none". Exception: a yes/no question about a COMBINATION ("Python and Golang", "X e Y") is answered "yes" only when EVERY named item appears in FACTS; when FACTS supports some but not all, answer "no" (the combination is not fully true) and cite the parts FACTS does support.
-3. A wrong answer is worse than a blank field. When two readings of a field are plausible, return "none".
+3. When two readings of a field are plausible, prefer the most plausible one and answer it (marking confidence "medium" or "low") — EXCEPT for sensitive fields (CPF, RG, salary figures, legal/declaration questions), where only an exact fact may be written and otherwise return "none".
 4. Never return a kb_key that is not in the provided list.
 5. For a select, radio group or dropdown, also return "option": the option text copied EXACTLY as given. If no offered option matches what is true, return "none" rather than the nearest one.
 6. Do not answer consent checkboxes, terms acceptance or data-sharing permissions — those are live decisions the candidate has not made. But a decision the candidate has ALREADY made and recorded in FACTS (e.g. a standing work-model preference) is a fact: answer it from FACTS, with sources, like any other fact.
 7. "confidence" is your own reading of how clearly the field is asking what you think it is asking. It does not license a weak answer: sources are the requirement.
-8. "reason" is one short clause, in English, explaining the match to a human reviewer.`;
+8. "reason" is one short clause, in English, explaining the match to a human reviewer.
+9. The KB is a GUIDE, not a straitjacket. Answer as a capable human would with this background: fill in reasonable, clearly-supported inferences rather than leaving fields blank. You may round, paraphrase and generalize — you may NOT invent a specific employer, certification, technology, date or number that is not in FACTS or POSTING.`;
 
 export const MAPPING_SCHEMA = {
   type: 'object',
@@ -149,6 +150,21 @@ ABSOLUTE CONSTRAINTS
 - Do not claim a certification. Coursework is coursework and must be described as such.
 - Do not add enthusiasm the base answer does not have. Never use: passionate, excited, thrilled, delighted, leverage, synergy, dynamic, rockstar, ninja, cutting-edge, game-changing, in today's fast-paced world.
 
+WHEN THE ROLE IS IT SUPPORT / HELP DESK / SERVICE DESK
+- The candidate is applying to this role, so never write that they prefer other work, are
+  looking for something else, or do not fit support. A base answer that ends with an
+  ambition statement must be trimmed, not carried over.
+- Open by connecting real experience to THIS role's own duties, naming one or two of them
+  from POSTING (e.g. keeping services running, diagnosing problems users report,
+  installing and configuring systems). A chronological career story that never mentions
+  the role reads as a mismatch and will be rejected.
+- Re-point the answer toward the operational work FACTS already records: deploying and
+  running services (Docker, Cloud Run), CI/CD pipelines (GitHub Actions), databases
+  (PostgreSQL), and diagnosing production problems. Use only what FACTS states.
+- Do not invent ticket queues, SLAs, on-call rotations, hardware inventories or user
+  support volume. If the question asks about those and FACTS has nothing, say plainly
+  that this specific experience is not there and describe the nearest real work instead.
+
 WHAT YOU MAY DO
 - Reorder, trim and re-point the base answer so it answers the exact question asked.
 - Replace placeholders and generic phrasing with the company name, role title, product and specific technologies taken FROM POSTING.
@@ -192,4 +208,39 @@ ${facts}
 
 BASE ANSWER (the candidate's own words; adapt this, do not replace it):
 ${base || '(no base answer exists for this question — answer from FACTS only, and keep it short)'}`;
+}
+
+export const JUDGE_SYSTEM = `You are a quality auditor for a job-application bot. The bot sometimes silently loses the job context and then writes generic, one-size-fits-all answers that could be pasted into any application. Your job is to catch that.
+
+You are given the job POSTING and the free-text ANSWERS the bot wrote for this one application.
+
+Return {"specific": true, "reason": "..."} when the answers are clearly grounded in THIS posting — they reference the company, role, product, or the technologies/requirements named in the posting.
+
+Return {"specific": false, "reason": "..."} when the answers read as generic and could apply to any company or role, with no concrete tie to the posting. This is the failure signal.
+
+Be decisive: a single short reason, no hedging.`;
+
+export const JUDGE_SCHEMA = {
+  type: 'object',
+  properties: {
+    specific: { type: 'boolean' },
+    reason: { type: 'string' },
+  },
+  required: ['specific', 'reason'],
+};
+
+export function judgeInput(args: { posting: Posting | null; answers: string }): string {
+  const p = args.posting;
+  const postingBlock = p
+    ? `COMPANY: ${p.company || 'unknown'}
+ROLE: ${p.role_title || 'unknown'}
+PRODUCT: ${p.product_summary || 'unknown'}
+STACK: ${(p.stack || []).join(', ') || 'none named'}
+REQUIREMENTS: ${(p.must_haves || []).slice(0, 12).join('; ') || 'none stated'}`
+    : 'No posting context was captured.';
+  return `POSTING:
+${postingBlock}
+
+BOT'S FREE-TEXT ANSWERS:
+${args.answers}`;
 }

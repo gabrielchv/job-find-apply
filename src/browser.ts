@@ -18,3 +18,11 @@ export async function openPersistentContext(opts?: { headless?: boolean }): Prom
     locale: 'pt-BR',
   });
 }
+
+// True when an apply call failed because the browser/context/page went away
+// (crash, manual close, OOM). Callers use this to re-open the context and retry
+// instead of silently marking every remaining job as failed.
+export function isBrowserClosedError(msg: string | null | undefined): boolean {
+  if (!msg) return false;
+  return /closed|has been closed|target (page|context|browser)|browser (was|has) been closed/i.test(msg);
+}

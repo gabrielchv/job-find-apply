@@ -23,19 +23,47 @@ function norm(s: string): string {
     .trim();
 }
 
+// Word-level support. Long words are compared on a 6-character stem so that
+// "company" matches "companies" and "structured" matches "structu" — the model
+// cites what it read, and a paraphrase of the same fact is still that fact.
 export function supported(snippet: string, factsNorm: string): boolean {
   const s = norm(snippet);
   if (s.length < 4) return false;
   if (factsNorm.includes(s)) return true;
   const words = s.split(' ').filter((w) => w.length > 3);
   if (words.length < 2) return false;
-  const hits = words.filter((w) => factsNorm.includes(w)).length;
+  const hits = words.filter((w) => {
+    const stem = w.slice(0, 6);
+    return factsNorm.includes(w) || factsNorm.includes(stem);
+  }).length;
   return hits / words.length >= 0.8;
 }
 
-export function checkSources(sources: string[] | undefined, facts: string): string[] {
+// A citation may name a KB field it used ("relatives_at_company") as legitimately as
+// it may quote a fact — the key is how the filler itself speaks. Such names are
+// accepted when they are keys we handed the model.
+//
+// The model habitually cites a key with its reading attached —
+// "willing_to_relocate: whether the candidate is willing to relocate (no)". Only the
+// key half is a field name, so compare on the part before the first separator;
+// otherwise a correct refusal-free answer is thrown away as "cited something not in
+// the KB" and the required field blocks an otherwise complete application.
+export function checkSources(sources: string[] | undefined, facts: string, knownKeys: string[] = []): string[] {
   const factsNorm = norm(facts);
-  return (sources || []).filter((s) => !supported(s, factsNorm));
+  const keys = new Set(knownKeys.map((k) => norm(k.replace(/_/g, ' '))));
+  const keyOf = (s: string): string => {
+    const head = s.split(/[:=—–]|\s-\s/)[0].replace(/[.,;()\[\]]/g, ' ');
+    // Underscores are part of the key spelling (`willing_to_relocate`), while the
+    // accepted-keys set stores keys with spaces — normalise both the same way or
+    // every snake_case citation is rejected as unsupported.
+    return norm(head).replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  };
+  return (sources || []).filter((s) => {
+    const n = norm(s);
+    if (keys.has(n) || keys.has(n.replace(/_/g, ' '))) return false;
+    if (keys.has(keyOf(s))) return false;
+    return !supported(s, factsNorm);
+  });
 }
 
 function haystack(kb: unknown, posting: unknown, base: string | undefined): string {

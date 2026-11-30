@@ -10,6 +10,15 @@ import { locationIsForeign } from '../discovery/normalize.js';
 export function stage1Filter(job: JobPosting): string | null {
   const t = job.title || '';
 
+  // No usable posting text means no grounded answer is possible: applyToJob refuses
+  // such a job outright ("no job description — cannot ground answers"). Skipping it
+  // here rather than scoring it stops the cycle paying for a score it can never use,
+  // and stops the manual list filling with rows that are not actionable.
+  //
+  // Scraped boards (programathor, vagas) are the main source of these: their listing
+  // pages carry titles but not posting bodies, so every scraped job landed here.
+  if ((job.description || '').trim().length < 80) return 'no posting text — cannot ground answers';
+
   // Seniority: reject clearly-senior roles that don't also welcome juniors.
   const senior = /\b(senior|s[eê]nior|sr\.?|staff|lead|principal|head|especialista|spec)\b/i;
   const junior = /\b(junior|j[uú]nior|jr\.?|pleno|trainee|est[aá]gio|estagi[aá]rio|internship|entry[- ]level)\b/i;

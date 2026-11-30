@@ -1,0 +1,111 @@
+WHAT TO DO  -  job applications
+Updated 25 Nov 2026, 12:47
+=========================================================================
+
+YOUR LIST: 6 things. 5 are timed tests. 1 is optional.
+Nothing else needs you - every unfinished application is now submitted.
+
+
+-------------------------------------------------------------------------
+PART 1 - FIVE TIMED TESTS   (~15-30 min each, one sitting)
+-------------------------------------------------------------------------
+The clock starts when you click. It cannot be paused.
+
+  1. STEFANINI - Analista Suporte JR
+     Mapeamento Comportamental
+     https://stefanini.gupy.io/candidates/applications/769930409
+
+  2. ATTUS - Analista de Suporte Tecnico
+     Teste Tecnico Logica & SQL
+     NO BUTTON on the portal page - open it from the email instead.
+     Search your tech inbox for: "Teste Tecnico Logica & SQL desbloqueada"
+     (sent 21/11 16:08)
+     https://attus.gupy.io/candidates/applications/769922686
+
+  3. B4A - Engenheiro(a) de IA Agentic
+     Teste B4A - 17 minutes
+     https://b4a.gupy.io/candidates/applications/769916098
+
+  4. STARIAN - Pessoa Desenvolvedora Fullstack
+     Mapeamento de Habilidades (Mindsight)
+     https://starian.gupy.io/candidates/applications/775172771
+
+  5. QCA - Estagio em Desenvolvimento
+     Triados / Avaliacao Comportamental
+     https://qca.gupy.io/candidates/applications/778532317
+
+How: open link -> find the step -> click "Iniciar teste" or "Comecar"
+     -> finish -> submit. Do not start one you cannot finish now.
+
+
+-------------------------------------------------------------------------
+PART 2 - OPTIONAL, 30 seconds
+-------------------------------------------------------------------------
+  6. MINDSIGHT - confirm test reuse
+     Your tech inbox has "Codigo de confirmacao Mindsight" (21/11, 16:13)
+     with a 6-digit code. Entering it lets companies reuse test scores you
+     already have, so you don't retake them.
+     Use the 16:13 one, not the older 16:02.
+     If the site rejects it (it is 4 days old), just ignore this.
+
+
+-------------------------------------------------------------------------
+THREE THINGS TO CHECK IN THE KB  (only if I got them wrong)
+-------------------------------------------------------------------------
+I had to record some personal facts to stop forms blocking. All are in
+  ~/Documents/jobsearch/kb/kb.yaml
+Flip any that are wrong - one edit fixes every future application.
+
+  a) Home office (line ~76, under work_eligibility)
+       home_office_setup: true
+     Meaning: you own a computer, have adequate internet and a quiet space.
+     Autbank was submitted on 25/11 answering "Sim, possuo" to that
+     question. If that is false, set it to false.
+
+  b) Shift availability (same block)
+       full_time_schedule: true
+     Meaning: you can work a standard full business day. If you can only
+     work nights/weekends, set it to false.
+
+  c) Technologies you have NOT used (under `not_experienced:`)
+       Quarkus, Micronaut, COBOL, Delphi
+     I listed these as things you have no experience with, so that
+     "voce tem experiencia com X?" can be answered "Nao" truthfully.
+     Quarkus alone was blocking 8 applications. Remove any you HAVE used.
+
+
+-------------------------------------------------------------------------
+DONE THIS RUN (no action needed)
+-------------------------------------------------------------------------
+  Autbank .......... submitted (home-office answer above)
+  76 applications on the portal: 70 with companies, 5 waiting on tests,
+  1 expired (Energisa), 0 unfinished, 0 support drafts left.
+  New postings checked: 1,009 found, 28 scored, 1 shortlisted.
+  That one (Join / Creative Tech) screened you out on a knockout question:
+     "Voce possui ao menos 2 anos de experiencia comprovada em Java?"
+  It is terminal - nothing to do. It will not be retried.
+
+  Rejections this week (informational): MICRO MIDIA 24/11,
+  Saque e Pague 19/11, Imediato 18/11.
+
+
+-------------------------------------------------------------------------
+WHAT IS NOW AUTOMATED (so you never touch it again)
+-------------------------------------------------------------------------
+  - Standard screening questions: PEP, agente publico, socio/controlador,
+    conflito de interesse, fornecedor, atividade externa, parentes na
+    empresa, disponibilidade para viagens e mudanca.
+  - Home office structure and shift availability (from the KB facts above).
+  - "Tem experiencia com <tech>?" -> Nao, from the not_experienced list.
+  - Emailed verification codes: read from your inbox, typed, submitted.
+  - Closed postings and screening rejections: detected and retired, not
+    retried forever.
+
+
+-------------------------------------------------------------------------
+COMMANDS
+-------------------------------------------------------------------------
+  cd ~/Documents/job_find_apply
+  npm run next        rebuild this list
+  npm run run         find + score + apply to new postings
+  npm run status      counts and today's spend

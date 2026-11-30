@@ -11,7 +11,7 @@ export interface JobPosting {
   workplace_type: string | null; // on-site | remote | hybrid | null
   description: string;
   apply_url: string;
-  source: 'gupy' | 'greenhouse';
+  source: 'gupy' | 'greenhouse' | 'lever' | 'ashby' | 'scrape';
   posted_at: string | null; // ISO
   deadline: string | null;
   seniority_hint: string | null;
@@ -64,12 +64,15 @@ export interface FillRow {
   detail?: string;
   source?: 'adapter' | 'label' | 'model' | null;
   consent?: boolean;
+  /** True when the control already held the right value on load (Gupy pre-sets the
+   * phone country dial code to the candidate's country). Satisfied, not unfilled. */
+  preset?: boolean;
 }
 
 export interface ScanResult {
   adapterId: string;
   fields: FieldDescriptor[];
-  stats: { seen: number; hidden: number; unlabeled: number; shadowRoots: number };
+  stats: { seen: number; hidden: number; unlabeled: number; shadowRoots: number; disabled: number };
 }
 
 export interface MatchResult {

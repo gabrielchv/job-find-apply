@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // CLI entry point.
 import { Command } from 'commander';
-import { getConfig } from '../config.js';
+import { getConfig, llmOptions } from '../config.js';
 import { discover } from '../discovery/index.js';
 import { loadProfile } from '../profile/index.js';
 import { LlmClient } from '../llm/client.js';
 import { scoreJob, passes } from '../match/score.js';
-import { runOnce } from '../schedule/runner.js';
+import { runOnce, runDaemon } from '../schedule/runner.js';
 import { openPersistentContext } from '../browser.js';
 import { applyToJob } from '../apply/driver.js';
+import { ensureGupyLogin } from '../auth/gupy.js';
 import * as store from '../store/index.js';
 import type { JobPosting } from '../types.js';
 
@@ -19,7 +20,9 @@ program
   .command('discover')
   .description('fetch jobs from Gupy + greenhouse and print them')
   .action(async () => {
-    const jobs = await discover();
+    const cfg = getConfig();
+    const client = new LlmClient(llmOptions());
+    const jobs = await discover(cfg.env.apiKey ? client : undefined);
     for (const j of jobs) console.log(`${j.id}\t${j.title} @ ${j.company} — ${j.location}\t${j.apply_url}`);
     console.log(`\n${jobs.length} jobs`);
   });
@@ -30,12 +33,12 @@ program
   .action(async () => {
     const cfg = getConfig();
     const profile = loadProfile();
-    const client = new LlmClient({ apiKey: cfg.env.apiKey, baseUrl: cfg.llm.baseUrl, model: cfg.llm.model, pricing: cfg.llm.pricing });
+    const client = new LlmClient(llmOptions());
     if (!cfg.env.apiKey) {
-      console.error('No DEEPSEEK_API_KEY. Add it to config/.env.');
+      console.error('No GEMINI_API_KEY (or DEEPSEEK_API_KEY). Add one to config/.env.');
       process.exit(1);
     }
-    const jobs = await discover();
+    const jobs = await discover(client);
     console.log(`Scoring ${jobs.length} jobs…`);
     let n = 0;
     for (const job of jobs) {
@@ -57,8 +60,8 @@ program
   .action(async (url: string, opts: { headless: boolean; submit: boolean }) => {
     const cfg = getConfig();
     const profile = loadProfile();
-    const client = new LlmClient({ apiKey: cfg.env.apiKey, baseUrl: cfg.llm.baseUrl, model: cfg.llm.model, pricing: cfg.llm.pricing });
-    const source = /gupy/i.test(url) ? 'gupy' : 'greenhouse';
+    const client = new LlmClient(llmOptions());
+    const source = /gupy/i.test(url) ? 'gupy' : /lever\.co/i.test(url) ? 'lever' : /ashbyhq/i.test(url) ? 'ashby' : 'greenhouse';
     const job: JobPosting = {
       id: `manual:${url}`,
       title: '',
@@ -76,6 +79,10 @@ program
     const score = { skipped: false, skipReason: null, score: 0, rationale: '', stack: [] };
     const context = await openPersistentContext({ headless: opts.headless });
     try {
+      if (source === 'gupy') {
+        const login = await ensureGupyLogin(context);
+        console.log(login.ok ? 'Gupy login OK (LinkedIn).' : `Gupy auto-login unavailable: ${login.reason}`);
+      }
       const outcome = await applyToJob(context, job, score, client, {
         dryRun: !opts.submit,
         submit: opts.submit,
@@ -107,6 +114,15 @@ program
   });
 
 program
+  .command('daemon')
+  .description('run discovery + score + apply non-stop, cycling forever (ctrl-c to stop)')
+  .option('--headless', 'run headless', false)
+  .option('--dry-run', 'never submit', false)
+  .action(async (opts: { headless: boolean; dryRun: boolean }) => {
+    await runDaemon({ headless: opts.headless, dryRun: opts.dryRun });
+  });
+
+program
   .command('status')
   .description('show stored job counts and today\'s spend')
   .action(() => {
@@ -119,24 +135,30 @@ program
 
 program
   .command('login')
-  .description('open a headed Chromium so you can log in to Gupy once (LinkedIn -> Google); close the window when done')
-  .option('--timeout-min <n>', 'minutes to keep the window open', '30')
+  .description('log in to Gupy via LinkedIn automatically; falls back to a headed window if a security check blocks it')
+  .option('--timeout-min <n>', 'minutes to keep the manual window open', '30')
   .action(async (opts: { timeoutMin: string }) => {
-    const context = await openPersistentContext({ headless: false });
-    const page = context.pages()[0] || (await context.newPage());
-    await page.goto('https://portal.gupy.io/', { waitUntil: 'domcontentloaded' });
-    console.log('\nA Chromium window opened. Log in to Gupy: "Entrar" -> "Entrar com LinkedIn" -> Google.');
-    console.log('Your session cookies are saved to the profile continuously as you log in.');
-    console.log('When you are logged in, just CLOSE the browser window (or wait for the timeout).\n');
+    const context = await openPersistentContext({ headless: true });
+    const auto = await ensureGupyLogin(context);
+    await context.close().catch(() => {});
 
+    if (auto.ok) {
+      console.log('\nGupy login OK via LinkedIn. Session is live for this run.');
+      return;
+    }
+
+    console.log(`\nAuto-login unavailable: ${auto.reason}`);
+    console.log('Opening a headed Chromium so you can log in manually (LinkedIn -> Google). Close the window when done.\n');
+    const ctx = await openPersistentContext({ headless: false });
+    const page = ctx.pages()[0] || (await ctx.newPage());
+    await page.goto('https://login.gupy.io/candidates/signin', { waitUntil: 'domcontentloaded' });
     const deadline = Date.now() + Number(opts.timeoutMin) * 60000;
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 2000));
-      if (context.pages().length === 0) break; // user closed the window
+      if (ctx.pages().length === 0) break;
     }
-
-    await context.close().catch(() => {});
-    console.log('\nDone. Session (if you logged in) is saved in .browser-profile/.\n');
+    await ctx.close().catch(() => {});
+    console.log('\nDone.\n');
   });
 
 program.parse();
