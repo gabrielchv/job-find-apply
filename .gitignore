@@ -33,3 +33,7 @@ kb/secrets.yaml
 
 # Agent runtime state from OpenCode sessions
 .opencode/
+
+# Python bytecode
+__pycache__/
+*.pyc
