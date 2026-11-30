@@ -14,7 +14,27 @@ interface GreenhouseJob {
   metadata?: { name: string; value: string | null; value_type: string }[];
 }
 
-function toPosting(j: GreenhouseJob): JobPosting {
+/**
+ * The URL the filler should open.
+ *
+ * Greenhouse has two front doors. A board's own `absolute_url` points at
+ * job-boards.greenhouse.io/jobs/<id> for most companies, but some (Brex among them)
+ * host a careers page that embeds the application in an iframe, so the driver sees a
+ * marketing page with no form and reports "no submit or advance button found" — forever.
+ *
+ * The embed endpoint serves the real form as a top-level page:
+ *   https://job-boards.greenhouse.io/embed/job_app?for=<board>&token=<jobId>
+ * So when the posting's own URL is not a Greenhouse host, use that instead. The job id
+ * and board token are both known here, which is why this belongs in discovery.
+ */
+function applicationUrlFor(board: string, j: GreenhouseJob): string {
+  const absolute = j.absolute_url || '';
+  if (/^https?:\/\/(job-boards|boards)\.greenhouse\.io\//i.test(absolute)) return absolute;
+  if (!board || !j.id) return absolute;
+  return `https://job-boards.greenhouse.io/embed/job_app?for=${encodeURIComponent(board)}&token=${j.id}`;
+}
+
+function toPosting(j: GreenhouseJob, board = ''): JobPosting {
   const workplaceType = j.metadata?.find((m) => /tipo de (contratação|trabalho|vaga)|workplace|modelo/i.test(m.name))?.value ?? null;
   return normalizeCommon({
     id: buildId('gh', j.id),
@@ -22,7 +42,7 @@ function toPosting(j: GreenhouseJob): JobPosting {
     company: j.company_name || 'unknown',
     location: j.location?.name || 'Brasil',
     description: htmlToText(j.content || ''),
-    apply_url: j.absolute_url,
+    apply_url: applicationUrlFor(board, j),
     source: 'greenhouse',
     posted_at: j.first_published || j.updated_at,
     deadline: null,
@@ -44,5 +64,5 @@ export async function searchGreenhouse(board: string): Promise<JobPosting[]> {
     return [];
   }
   const json = (await res.json()) as { jobs?: GreenhouseJob[] };
-  return (json.jobs || []).map(toPosting);
+  return (json.jobs || []).map((j) => toPosting(j, board));
 }
