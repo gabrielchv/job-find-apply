@@ -8,6 +8,11 @@
 /profile/
 /user-data/
 
+# Mail credentials — app passwords, OAuth client secret, refresh tokens
+config/mail.env
+config/gmail-oauth-client*.json
+state/mail/
+
 # Local state
 *.sqlite
 *.sqlite3
@@ -25,3 +30,6 @@ build/
 
 # Sensitive KB files are git-ignored in /Documents/jobsearch and must not be copied here
 kb/secrets.yaml
+
+# Agent runtime state from OpenCode sessions
+.opencode/
